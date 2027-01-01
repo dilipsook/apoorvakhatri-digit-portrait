@@ -222,7 +222,7 @@
     <span class="time" id="timeLbl">0:00</span>
     <button class="btn" id="themeBtn" title="Switch color mood">Theme: Silver</button>
     <button class="btn" id="muteBtn">Mute</button>
-    <button class="btn btn-loop active" id="loopBtn">Loop</button>
+    <button class="btn btn-loop" id="loopBtn">Once</button>
     <a class="btn btn-dl" href="https://github.com/dilipsook/apoorvakhatri-digit-portrait/releases/download/v1.0.0/apoorvakhatri-digit-portrait-fullhd.mp4" target="_blank" rel="noopener">HD MP4</a>
   </div>
 
@@ -644,7 +644,7 @@ let codeCanvas = null;
 let started = false;
 let playing = false;
 let muted = false;
-let loopOn = true;
+let loopOn = false;
 let currentTime = 0;
 let lastPerf = performance.now();
 let scrubbing = false;
@@ -1101,8 +1101,8 @@ function render(now) {
   const chromeOp = started ? (1 - smoothstep(T_ZOOM_START + 1.2, T_ZOOM_START + 5.8, vt)) : 0;
   drawChromeBar(chromeOp);
 
-  // Poetic subtle fade at very end before loop restarts
-  if (started && vt > DURATION - 0.85) {
+  // Subtle fade only when looping; otherwise hold clearly on her glowing eyes
+  if (started && loopOn && vt > DURATION - 0.85) {
     const eo = smoothstep(DURATION - 0.85, DURATION, vt);
     ctx.fillStyle = `rgba(0,0,0,${(eo * 0.75).toFixed(3)})`;
     ctx.fillRect(0, 0, W, H);

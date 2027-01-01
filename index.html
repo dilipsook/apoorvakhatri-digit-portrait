@@ -12,18 +12,20 @@
       background: #000;
       overflow: hidden;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      color: #e6e6e6;
+      color: #eee;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
     }
     canvas {
       display: block;
       width: 100vw;
       height: 100vh;
       background: #000;
+      cursor: crosshair;
     }
 
-    /* Full-screen one-tap start overlay so audio + animation always start together */
+    /* Cinematic one-tap start overlay */
     .start-overlay {
       position: fixed;
       inset: 0;
@@ -32,51 +34,74 @@
       align-items: center;
       justify-content: center;
       gap: 18px;
-      background: radial-gradient(circle at 50% 44%, rgba(28,28,34,0.68), rgba(0,0,0,0.92));
-      backdrop-filter: blur(6px);
+      background: radial-gradient(circle at 50% 42%, rgba(28, 22, 16, 0.48), rgba(0, 0, 0, 0.86) 70%);
+      backdrop-filter: blur(4px);
       z-index: 25;
-      transition: opacity 0.45s ease;
+      transition: opacity 0.55s ease, transform 0.55s ease;
       cursor: pointer;
     }
     .start-overlay.hidden {
       opacity: 0;
+      transform: scale(1.04);
       pointer-events: none;
     }
     .play-ring {
-      width: 84px;
-      height: 84px;
+      position: relative;
+      width: 92px;
+      height: 92px;
       border-radius: 50%;
-      border: 1.5px solid rgba(255,255,255,0.65);
-      background: rgba(255,255,255,0.08);
+      border: 1.5px solid rgba(255, 255, 255, 0.72);
+      background: rgba(255, 255, 255, 0.07);
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 0 42px rgba(255,255,255,0.18);
-      transition: transform 0.2s ease, background 0.2s ease;
+      box-shadow: 0 0 46px rgba(255, 240, 210, 0.25), inset 0 0 24px rgba(255,255,255,0.06);
+      transition: transform 0.25s ease, background 0.25s ease;
+    }
+    .play-ring::before {
+      content: "";
+      position: absolute;
+      inset: -12px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      animation: pulseRing 2.1s ease-out infinite;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.92); opacity: 0.75; }
+      100% { transform: scale(1.38); opacity: 0; }
     }
     .start-overlay:hover .play-ring {
-      transform: scale(1.07);
-      background: rgba(255,255,255,0.18);
+      transform: scale(1.08);
+      background: rgba(255, 255, 255, 0.16);
     }
     .play-tri {
       width: 0;
       height: 0;
-      margin-left: 7px;
-      border-top: 15px solid transparent;
-      border-bottom: 15px solid transparent;
-      border-left: 26px solid #fff;
+      margin-left: 8px;
+      border-top: 16px solid transparent;
+      border-bottom: 16px solid transparent;
+      border-left: 28px solid #fff;
+      filter: drop-shadow(0 0 10px rgba(255,255,255,0.45));
     }
     .start-title {
       font-family: Consolas, "Courier New", monospace;
-      font-size: 16px;
-      letter-spacing: 0.16em;
+      font-size: 18px;
+      letter-spacing: 0.22em;
       text-transform: uppercase;
-      color: rgba(255,255,255,0.92);
+      color: rgba(255,255,255,0.96);
+      text-shadow: 0 0 18px rgba(255,255,255,0.35);
     }
     .start-sub {
       font-size: 13px;
-      color: rgba(255,255,255,0.58);
-      letter-spacing: 0.04em;
+      color: rgba(255,255,255,0.68);
+      letter-spacing: 0.06em;
+    }
+    .start-hint {
+      font-size: 11px;
+      color: rgba(255,225,180,0.62);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-top: 4px;
     }
 
     .loading {
@@ -86,77 +111,106 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 10px;
+      gap: 12px;
       background: #000;
-      color: rgba(255,255,255,0.72);
+      color: rgba(255,255,255,0.78);
       font-family: Consolas, "Courier New", monospace;
-      font-size: 14px;
-      letter-spacing: 0.16em;
+      font-size: 13px;
+      letter-spacing: 0.20em;
       z-index: 30;
-      transition: opacity 0.45s ease;
+      transition: opacity 0.5s ease;
     }
     .loading.done { opacity: 0; pointer-events: none; }
+    .loader-bar {
+      width: 160px;
+      height: 2px;
+      background: rgba(255,255,255,0.14);
+      overflow: hidden;
+      border-radius: 99px;
+    }
+    .loader-fill {
+      width: 40%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, #fff, transparent);
+      animation: slideLoad 1.1s ease-in-out infinite;
+    }
+    @keyframes slideLoad {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(350%); }
+    }
 
-    /* Sleek bottom control pill */
+    /* Sleek floating bottom pill HUD */
     .hud {
       position: fixed;
       left: 50%;
-      bottom: 18px;
+      bottom: 16px;
       transform: translateX(-50%);
       display: flex;
-      gap: 8px;
+      gap: 6px;
       align-items: center;
-      padding: 8px 14px;
+      padding: 7px 12px;
       border-radius: 999px;
-      background: rgba(14, 14, 18, 0.80);
+      background: rgba(12, 12, 16, 0.78);
       border: 1px solid rgba(255, 255, 255, 0.16);
-      backdrop-filter: blur(12px);
+      backdrop-filter: blur(14px);
       font-size: 12px;
-      letter-spacing: 0.03em;
       z-index: 15;
-      max-width: calc(100vw - 24px);
-      transition: opacity 0.4s ease;
+      max-width: calc(100vw - 18px);
+      transition: opacity 0.45s ease;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.55);
     }
-    .hud.faded { opacity: 0.30; }
+    .hud.faded { opacity: 0.26; }
     .hud.faded:hover { opacity: 1; }
     .btn {
-      background: rgba(255, 255, 255, 0.11);
+      background: rgba(255, 255, 255, 0.10);
       color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.20);
       border-radius: 999px;
-      padding: 5px 11px;
+      padding: 5px 10px;
       cursor: pointer;
-      font-size: 12px;
+      font-size: 11.5px;
       white-space: nowrap;
       text-decoration: none;
-      transition: background 0.2s;
+      transition: background 0.2s, border-color 0.2s, transform 0.12s;
     }
-    .btn:hover { background: rgba(255, 255, 255, 0.24); }
+    .btn:hover { background: rgba(255, 255, 255, 0.22); border-color: rgba(255,255,255,0.45); }
+    .btn:active { transform: scale(0.95); }
+    .btn.active {
+      background: rgba(255, 214, 150, 0.24);
+      border-color: rgba(255, 214, 150, 0.65);
+      color: #ffe8c2;
+    }
     .scrub {
-      width: 110px;
+      width: 100px;
       accent-color: #fff;
       cursor: pointer;
     }
     .time {
       font-family: Consolas, monospace;
       font-size: 11px;
-      color: rgba(255,255,255,0.72);
-      min-width: 34px;
+      color: rgba(255,255,255,0.75);
+      min-width: 32px;
       text-align: center;
     }
-    @media (max-width: 560px) {
-      .scrub { width: 64px; }
-      .btn-dl { display: none; }
+    @media (max-width: 640px) {
+      .scrub { width: 58px; }
+      .btn-dl, .btn-loop { display: none; }
+      .hud { gap: 4px; padding: 6px 8px; }
+      .btn { padding: 5px 8px; font-size: 11px; }
     }
   </style>
 </head>
 <body>
-  <div class="loading" id="loading">LOADING PORTRAIT...</div>
+  <div class="loading" id="loading">
+    <div>GENERATING DIGITS</div>
+    <div class="loader-bar"><div class="loader-fill"></div></div>
+  </div>
 
   <div class="start-overlay hidden" id="startOverlay">
     <div class="play-ring"><div class="play-tri"></div></div>
     <div class="start-title">Smile — Digits</div>
-    <div class="start-sub">Tap anywhere to play animation with sound</div>
+    <div class="start-sub">Tap anywhere to play cinematic animation with sound</div>
+    <div class="start-hint">Move cursor / touch for stardust ripples &amp; 3D parallax</div>
   </div>
 
   <canvas id="c"></canvas>
@@ -166,8 +220,10 @@
     <button class="btn" id="replayBtn">Replay</button>
     <input class="scrub" id="scrub" type="range" min="0" max="20.2" step="0.05" value="0" />
     <span class="time" id="timeLbl">0:00</span>
+    <button class="btn" id="themeBtn" title="Switch color mood">Theme: Silver</button>
     <button class="btn" id="muteBtn">Mute</button>
-    <a class="btn btn-dl" href="https://github.com/dilipsook/apoorvakhatri-digit-portrait/releases/download/v1.0.0/apoorvakhatri-digit-portrait-fullhd.mp4" target="_blank" rel="noopener">Full HD MP4</a>
+    <button class="btn btn-loop active" id="loopBtn">Loop</button>
+    <a class="btn btn-dl" href="https://github.com/dilipsook/apoorvakhatri-digit-portrait/releases/download/v1.0.0/apoorvakhatri-digit-portrait-fullhd.mp4" target="_blank" rel="noopener">HD MP4</a>
   </div>
 
   <audio id="bgm" src="audio.m4a" preload="auto" playsinline></audio>
@@ -175,18 +231,38 @@
 <script type="module">
 const PHOTO = 'akhatri.jpg';
 const DURATION = 20.20;
-const T_CUT = 2.05;
-const T_SETTLE = 4.90;
-const T_ZOOM_START = 7.95;
+const T_CUT = 2.08;
+const T_SETTLE = 5.05;
+const T_ZOOM_START = 7.80;
 
-// Exact portrait crop & eye midpoint matching Full HD render_video.py
+// Pixel-exact landmarks in cropped akhatri.jpg (1206x1515, CROP_TOP = 26)
 const CROP_TOP = 26;
-const EYE_MID_NX = (540 + 670) / 2 / 1206; // ~0.5017
-const EYE_MID_NY = (376 + 371) / 2 / 1515; // ~0.2465
+const EYE_LEFT_N  = { x: 542 / 1206, y: 376 / 1515 };
+const EYE_RIGHT_N = { x: 672 / 1206, y: 371 / 1515 };
+const EYE_MID_NX  = (EYE_LEFT_N.x + EYE_RIGHT_N.x) * 0.5;
+const EYE_MID_NY  = (EYE_LEFT_N.y + EYE_RIGHT_N.y) * 0.5;
+const BINDI_N     = { x: 612 / 1206, y: 334 / 1515 };
 
-// Safe high-density supersampled grid for BOTH desktop & iOS Safari
+// Exact 5 lit diya flame coordinates on the thali
+const DIYAS = [
+  { x: 0.325, y: 0.743, r: 0.11, p: 0.0 },
+  { x: 0.473, y: 0.805, r: 0.12, p: 1.7 },
+  { x: 0.569, y: 0.841, r: 0.14, p: 3.1 },
+  { x: 0.695, y: 0.775, r: 0.12, p: 4.5 },
+  { x: 0.844, y: 0.758, r: 0.10, p: 5.4 },
+];
+
+// Color mood themes
+const THEMES = [
+  { id: 'silver', label: 'Silver',    tint: '#ffffff', glow: '#d8e4ff', diyaGlow: 0.38, emberCol: '255, 224, 175', waveCol: '220, 235, 255' },
+  { id: 'gold',   label: 'Diya Gold', tint: '#fff2da', glow: '#ffbe6b', diyaGlow: 0.92, emberCol: '255, 196, 98',  waveCol: '255, 225, 165' },
+  { id: 'cyan',   label: 'Cyber',     tint: '#dffaff', glow: '#4ce4ff', diyaGlow: 0.45, emberCol: '130, 240, 255', waveCol: '110, 235, 255' },
+];
+let themeIdx = 0;
+
+// High-density supersampled grid (safe inside iOS Safari canvas limits!)
 const COLS = 216;
-const CELL_PX = 12; // 216*12 = 2592 x 3252 (~8.4M px, safe on all devices!)
+const CELL_PX = 12;
 
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d', { alpha: false });
@@ -195,7 +271,9 @@ const startOverlay = document.getElementById('startOverlay');
 const hudEl = document.getElementById('hud');
 const playBtn = document.getElementById('playBtn');
 const replayBtn = document.getElementById('replayBtn');
+const themeBtn = document.getElementById('themeBtn');
 const muteBtn = document.getElementById('muteBtn');
+const loopBtn = document.getElementById('loopBtn');
 const scrubEl = document.getElementById('scrub');
 const timeLbl = document.getElementById('timeLbl');
 const bgm = document.getElementById('bgm');
@@ -212,7 +290,21 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
-// Deterministic PRNG
+// Pointer parallax + interactive shockwave ripples
+const pointer = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, active: false };
+const ripples = [];
+function onMove(clientX, clientY) {
+  pointer.tx = clientX / Math.max(1, W);
+  pointer.ty = clientY / Math.max(1, H);
+  pointer.active = true;
+}
+window.addEventListener('pointermove', (e) => onMove(e.clientX, e.clientY), { passive: true });
+window.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('.hud') || e.target.closest('.start-overlay')) return;
+  onMove(e.clientX, e.clientY);
+  ripples.push({ x: e.clientX, y: e.clientY, born: performance.now(), maxR: Math.min(W, H) * 0.42 });
+});
+
 function mulberry32(seed) {
   let a = seed >>> 0;
   return function() {
@@ -241,52 +333,50 @@ function fmtTime(sec) {
   return `0:${s < 10 ? '0' : ''}${s}`;
 }
 
-// Pre-render tiny white digit sprites for blazing 60fps drawImage swarm animation
-function buildSwarmSprites() {
-  const sprites = [];
+// Pre-render tinted sprite sheets for all 3 moods (blazing 60fps drawImage!)
+function buildSpritesForColor(colorHex) {
+  const list = [];
   for (let d = 0; d < 10; d++) {
     const sc = document.createElement('canvas');
-    sc.width = 16; sc.height = 16;
+    sc.width = 18; sc.height = 18;
     const sctx = sc.getContext('2d');
-    sctx.font = '700 13px Consolas, "Courier New", monospace';
+    sctx.font = '700 14px Consolas, "Courier New", monospace';
     sctx.textAlign = 'center';
     sctx.textBaseline = 'middle';
-    sctx.fillStyle = '#ffffff';
-    sctx.fillText(String(d), 8, 8.5);
-    sprites.push(sc);
+    sctx.fillStyle = colorHex;
+    sctx.fillText(String(d), 9, 9.5);
+    list.push(sc);
   }
-  return sprites;
+  return list;
 }
 
-// Build crisp dark VS Code scrolling code canvas for 0.00s - 2.05s intro
+// Build crisp dark VS Code scrolling editor canvas
 function buildCodeIntro() {
-  const cw = 960;
+  const cw = 980;
   const lineH = 30;
   const lines = [
     [['<!doctype html>', '#808080']],
     [['<html ', '#569cd6'], ['lang="en"', '#ce9178'], ['>', '#808080']],
     [['<head>', '#569cd6']],
-    [['  <meta ', '#569cd6'], ['charset="utf-8"', '#ce9178'], [' />', '#808080']],
     [['  <title>', '#569cd6'], ['Smile — Digits', '#d4d4d4'], ['</title>', '#569cd6']],
     [['</head>', '#569cd6']],
     [['<body>', '#569cd6']],
     [['  <canvas ', '#569cd6'], ['id="c"', '#ce9178'], ['></canvas>', '#808080']],
     [['  <script ', '#569cd6'], ['type="module"', '#ce9178'], ['>', '#808080']],
     [['  const ', '#569cd6'], ['PHOTO ', '#4fc1ff'], ['= ', '#d4d4d4'], ["'akhatri.jpg'", '#ce9178'], [';', '#d4d4d4']],
-    [['  const ', '#569cd6'], ['COLS  ', '#4fc1ff'], ['= ', '#d4d4d4'], ['216', '#b5cea8'], [';  ', '#d4d4d4'], ['// digit columns across portrait', '#6a9955']],
-    [['  const ', '#569cd6'], ['EYE_X ', '#4fc1ff'], ['= ', '#d4d4d4'], ['0.502', '#b5cea8'], ['; ', '#d4d4d4'], ['// target eye midpoint x', '#6a9955']],
-    [['  const ', '#569cd6'], ['EYE_Y ', '#4fc1ff'], ['= ', '#d4d4d4'], ['0.246', '#b5cea8'], ['; ', '#d4d4d4'], ['// target eye midpoint y', '#6a9955']],
-    [['  // luminance-weighted halftone digit matrix', '#6a9955']],
+    [['  const ', '#569cd6'], ['COLS  ', '#4fc1ff'], ['= ', '#d4d4d4'], ['216', '#b5cea8'], [';  ', '#d4d4d4'], ['// halftone digit matrix', '#6a9955']],
+    [['  const ', '#569cd6'], ['EYES  ', '#4fc1ff'], ['= ', '#d4d4d4'], ['{ x: 0.502, y: 0.246 }', '#dcdcaa'], [';', '#d4d4d4']],
+    [['  const ', '#569cd6'], ['DIYAS ', '#4fc1ff'], ['= ', '#d4d4d4'], ['5', '#b5cea8'], [';    ', '#d4d4d4'], ['// warm candlelight emitters', '#6a9955']],
+    [['  // luminance-weighted digit encoder', '#6a9955']],
     [['  const ', '#569cd6'], ['DIGITS ', '#4fc1ff'], ['= ', '#d4d4d4'], ["'1742356908'", '#ce9178'], [';', '#d4d4d4']],
     [['  const ', '#569cd6'], ['MAP ', '#4fc1ff'], ['= [', '#d4d4d4']],
   ];
   const palette = ['#b5cea8', '#ce9178', '#4fc1ff', '#dcdcaa', '#c586c0', '#569cd6', '#d4d4d4'];
-  for (let i = 0; i < 64; i++) {
-    if (i % 9 === 4) {
-      lines.push([['    // the window reflection & eye catchlight', '#6a9955']]);
-    } else if (i % 11 === 7) {
-      lines.push([['    // photo pixels per face unit', '#6a9955']]);
-    } else {
+  for (let i = 0; i < 66; i++) {
+    if (i % 8 === 3) lines.push([['    // the window reflection & eye catchlight', '#6a9955']]);
+    else if (i % 10 === 6) lines.push([['    // photo pixels per face unit', '#6a9955']]);
+    else if (i % 12 === 9) lines.push([['    // diya ember drift & silver bloom', '#6a9955']]);
+    else {
       const segs = [['    ', '#d4d4d4']];
       for (let k = 0; k < 8; k++) {
         let s = '';
@@ -296,7 +386,13 @@ function buildCodeIntro() {
       lines.push(segs);
     }
   }
-  lines.push([['  ];', '#d4d4d4']], [['  requestAnimationFrame(draw);', '#dcdcaa']], [['  <\/script>', '#569cd6']], [['</body>', '#569cd6']], [['</html>', '#808080']]);
+  lines.push(
+    [['  ];', '#d4d4d4']],
+    [['  compilePortrait(PHOTO, DIGITS, MAP);', '#dcdcaa']],
+    [['  <\/script>', '#569cd6']],
+    [['</body>', '#569cd6']],
+    [['</html>', '#808080']]
+  );
 
   const ch = lines.length * lineH + 120;
   const cc = document.createElement('canvas');
@@ -322,7 +418,7 @@ function buildCodeIntro() {
   return cc;
 }
 
-// Enhance candlelit portrait to match Full HD render_video.py radiance & contrast
+// Build enhanced supersampled digit portrait + particle layers + diya embers
 function buildPortraitData(img) {
   const srcW = img.naturalWidth;
   const srcH = img.naturalHeight - CROP_TOP;
@@ -346,12 +442,10 @@ function buildPortraitData(img) {
       const r = raw[i] / 255, g = raw[i + 1] / 255, b = raw[i + 2] / 255;
       let v = 0.48 * r + 0.42 * g + 0.10 * b;
 
-      // Balanced studio fill-light lifting the candlelit viewer-left eye & cheek
+      // Studio fill balancing the candlelit viewer-left eye & cheek
       const flx = (nx - 0.44) / 0.14, fly = (ny - 0.255) / 0.12;
       const elx = (nx - 0.455) / 0.055, ely = (ny - 0.248) / 0.042;
-      const fillLeft = Math.exp(-(flx * flx + fly * fly));
-      const fillEye = Math.exp(-(elx * elx + ely * ely));
-      v = Math.min(1, v * (1 + 0.90 * fillLeft + 0.65 * fillEye));
+      v = Math.min(1, v * (1 + 0.90 * Math.exp(-(flx * flx + fly * fly)) + 0.65 * Math.exp(-(elx * elx + ely * ely))));
 
       // Velvet-black OLED portrait vignette
       const fdx = (nx - 0.52) / 0.36, fdy = (ny - 0.26) / 0.30;
@@ -366,14 +460,13 @@ function buildPortraitData(img) {
       const ey = Math.min(1, Math.min(ny, 1 - ny) / 0.08);
       mask *= Math.pow(ex * ey, 0.75);
 
-      // Shadow lift + clean velvet black floor
       v = Math.pow(Math.max(0, v), 0.55);
       v = Math.max(0, (v - 0.17) / 0.83) * mask;
       lum[y * cols + x] = v;
     }
   }
 
-  // Light local contrast boost (unsharp mask on grid)
+  // Unsharp mask for razor eyelashes, bindi, curls & embroidery
   const norm = new Float32Array(cols * rows);
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
@@ -389,8 +482,7 @@ function buildPortraitData(img) {
         }
       }
       const c = lum[y * cols + x];
-      const avg = sum / cnt;
-      norm[y * cols + x] = Math.max(0, Math.min(1, c + 0.75 * (c - avg)));
+      norm[y * cols + x] = Math.max(0, Math.min(1, c + 0.78 * (c - sum / cnt)));
     }
   }
 
@@ -398,7 +490,7 @@ function buildPortraitData(img) {
   const p992 = sorted[Math.floor(sorted.length * 0.992)] || 1;
   const invP = 1 / Math.max(p992, 0.38);
 
-  // Soft tone underlayer canvas so midtones stay rich behind sharp digits
+  // Soft continuous tonal underlayer behind crisp digits
   const toneC = document.createElement('canvas');
   toneC.width = cols;
   toneC.height = rows;
@@ -406,7 +498,7 @@ function buildPortraitData(img) {
   const tid = tctx.createImageData(cols, rows);
   for (let i = 0; i < cols * rows; i++) {
     const v = Math.min(1, norm[i] * invP);
-    const b = Math.round(Math.pow(v, 0.85) * 68);
+    const b = Math.round(Math.pow(v, 0.85) * 70);
     tid.data[i * 4] = b;
     tid.data[i * 4 + 1] = b;
     tid.data[i * 4 + 2] = Math.min(255, Math.round(b * 1.03));
@@ -414,7 +506,7 @@ function buildPortraitData(img) {
   }
   tctx.putImageData(tid, 0, 0);
 
-  // Supersampled master digit mosaic canvas
+  // Build master white digit mosaic canvas
   const master = document.createElement('canvas');
   master.width = cols * CELL_PX;
   master.height = rows * CELL_PX;
@@ -426,6 +518,8 @@ function buildPortraitData(img) {
 
   const palette = '1742356908';
   const swarm = [];
+  const bokeh = [];
+  const morphCells = [];
 
   for (let y = 0; y < rows; y++) {
     const ny = (y + 0.5) / rows;
@@ -442,61 +536,129 @@ function buildPortraitData(img) {
       const bByte = Math.round(255 * bright);
 
       mctx.font = `700 ${fontSize.toFixed(1)}px Consolas, "Courier New", monospace`;
-      mctx.fillStyle = `rgb(${bByte},${bByte},${Math.min(255, Math.round(bByte * 1.01))})`;
+      mctx.fillStyle = `rgb(${bByte},${bByte},${bByte})`;
       mctx.fillText(ch, nx * master.width, ny * master.height);
 
-      // Select crisp subset (~6k-8k fast sprite particles) for silky 60fps swirling swarm
+      // Core 60fps swirling vortex digits
       if ((x % 2 === 0 && y % 2 === 0) && v > 0.075) {
-        const wave = Math.max(0, Math.min(1, (1 - nx) * 0.68 + (rnd() - 0.5) * 0.22 + 0.045 * Math.sin(ny * 7.5)));
-        const arrive = T_CUT + 0.85 + wave * (T_SETTLE - T_CUT - 0.85);
-        const travel = 0.85 + rnd() * 0.55;
+        const wave = Math.max(0, Math.min(1, (1 - nx) * 0.72 + (rnd() - 0.5) * 0.22 + 0.05 * Math.sin(ny * 8.0)));
+        const arrive = T_CUT + 0.88 + wave * (T_SETTLE - T_CUT - 0.88);
+        const travel = 0.88 + rnd() * 0.62;
         swarm.push({
           nx, ny,
           d: Number(ch),
           v: bright,
           start: Math.max(T_CUT, arrive - travel),
           arrive,
-          sx: -0.95 + rnd() * 0.90,
-          sy: ny + (rnd() - 0.5) * 0.44,
-          amp: 0.025 + rnd() * 0.085,
-          freq: 2.5 + rnd() * 2.7,
+          sx: -0.98 + rnd() * 0.90,
+          sy: ny + (rnd() - 0.5) * 0.52,
+          amp: 0.03 + rnd() * 0.095,
+          freq: 2.2 + rnd() * 2.8,
           phase: rnd() * Math.PI * 2,
+          spiral: (rnd() - 0.5) * 0.14,
+        });
+      }
+
+      // Live shimmering morph cells across the settled portrait
+      if (v > 0.18 && rnd() < 0.012) {
+        morphCells.push({
+          nx, ny, v: bright,
+          phase: rnd() * Math.PI * 2,
+          speed: 0.7 + rnd() * 1.8,
+          seed: Math.floor(rnd() * 100),
         });
       }
     }
   }
 
-  // Only 5 subtle outer-margin ambient glints (never blocking her face/eyes!)
-  const sparks = [
-    { nx: 0.494, ny: 0.285, ch: '8', vx: 0, vy: -0.0008, phase: 1.2, size: 0.95 },
-    { nx: 0.14, ny: 0.22, ch: '0', vx: 0.002, vy: -0.004, phase: 0.4, size: 0.85 },
-    { nx: 0.86, ny: 0.30, ch: '4', vx: -0.001, vy: -0.003, phase: 2.1, size: 0.80 },
-    { nx: 0.18, ny: 0.68, ch: '7', vx: 0.001, vy: -0.004, phase: 3.5, size: 0.85 },
-    { nx: 0.82, ny: 0.72, ch: '2', vx: -0.002, vy: -0.005, phase: 4.8, size: 0.80 },
-  ];
+  // Foreground depth bokeh digits sweeping past the camera during the storm
+  for (let i = 0; i < 65; i++) {
+    bokeh.push({
+      x0: -0.35 - rnd() * 0.9,
+      y0: rnd(),
+      speed: 0.45 + rnd() * 0.75,
+      size: 16 + rnd() * 26,
+      d: Math.floor(rnd() * 10),
+      amp: 0.02 + rnd() * 0.07,
+      phase: rnd() * Math.PI * 2,
+      alpha: 0.12 + rnd() * 0.22,
+    });
+  }
 
-  // Low-res bloom canvas for subtle OLED glow
-  const bloomC = document.createElement('canvas');
-  bloomC.width = 240;
-  bloomC.height = Math.round(240 / aspect);
-  const bctx = bloomC.getContext('2d');
-  bctx.filter = 'blur(4px)';
-  bctx.drawImage(master, 0, 0, bloomC.width, bloomC.height);
+  // Upward drifting glowing embers / digit dust rising gracefully from the 5 diyas!
+  const embers = [];
+  for (let i = 0; i < 95; i++) {
+    const srcDiya = DIYAS[i % DIYAS.length];
+    const isDigit = i % 3 === 0;
+    embers.push({
+      originX: srcDiya.x + (rnd() - 0.5) * 0.08,
+      originY: srcDiya.y,
+      rise: 0.35 + rnd() * 0.65,
+      speed: 0.032 + rnd() * 0.055,
+      drift: (rnd() - 0.5) * 0.08,
+      sway: 0.012 + rnd() * 0.028,
+      phase: rnd() * Math.PI * 2,
+      size: isDigit ? (8 + rnd() * 7) : (1.3 + rnd() * 2.4),
+      d: Math.floor(rnd() * 10),
+      isDigit,
+      lifeOffset: rnd(),
+    });
+  }
 
-  return { cols, rows, aspect, master, bloomC, swarm, sparks };
+  // Pre-build tinted master variants + bloom glow canvases for each mood
+  const themeMaps = {};
+  for (const th of THEMES) {
+    const tc = document.createElement('canvas');
+    tc.width = master.width;
+    tc.height = master.height;
+    const tx = tc.getContext('2d');
+    tx.drawImage(master, 0, 0);
+    if (th.id !== 'silver') {
+      tx.globalCompositeOperation = 'multiply';
+      tx.fillStyle = th.tint;
+      tx.fillRect(0, 0, tc.width, tc.height);
+      tx.globalCompositeOperation = 'source-over';
+    }
+
+    const bc = document.createElement('canvas');
+    bc.width = 240;
+    bc.height = Math.round(240 / aspect);
+    const bx = bc.getContext('2d');
+    bx.filter = 'blur(5px)';
+    bx.drawImage(tc, 0, 0, bc.width, bc.height);
+
+    themeMaps[th.id] = {
+      master: tc,
+      bloom: bc,
+      sprites: buildSpritesForColor(th.tint),
+    };
+  }
+
+  return { cols, rows, aspect, themeMaps, swarm, bokeh, embers, morphCells };
 }
 
 let portrait = null;
 let codeCanvas = null;
-let swarmSprites = null;
 
-// Playback state (locked to audio.currentTime when sound is active!)
+// Playback state (locked cleanly to audio.currentTime when unmuted & playing!)
 let started = false;
 let playing = false;
 let muted = false;
+let loopOn = true;
 let currentTime = 0;
 let lastPerf = performance.now();
 let scrubbing = false;
+
+function restartPlayback() {
+  started = true;
+  playing = true;
+  currentTime = 0;
+  startOverlay.classList.add('hidden');
+  playBtn.textContent = 'Pause';
+  try { bgm.currentTime = 0; } catch {}
+  lastPerf = performance.now();
+  if (!muted) bgm.play().catch(() => {});
+}
 
 function syncTime(now) {
   const dt = Math.min(0.1, (now - lastPerf) / 1000);
@@ -506,19 +668,62 @@ function syncTime(now) {
   if (!muted && !bgm.paused && bgm.readyState >= 2 && Number.isFinite(bgm.currentTime)) {
     currentTime = bgm.currentTime;
     if (bgm.ended || currentTime >= DURATION) {
-      currentTime = DURATION;
-      playing = false;
-      playBtn.textContent = 'Play';
+      if (loopOn) {
+        currentTime = 0;
+        try { bgm.currentTime = 0; } catch {}
+        bgm.play().catch(() => {});
+      } else {
+        currentTime = DURATION;
+        playing = false;
+        playBtn.textContent = 'Play';
+      }
     }
   } else {
     currentTime += dt;
     if (currentTime >= DURATION) {
-      currentTime = DURATION;
-      playing = false;
-      playBtn.textContent = 'Play';
+      if (loopOn) {
+        currentTime = 0;
+        if (!muted) { try { bgm.currentTime = 0; } catch {} bgm.play().catch(() => {}); }
+      } else {
+        currentTime = DURATION;
+        playing = false;
+        playBtn.textContent = 'Play';
+      }
     }
   }
   return currentTime;
+}
+
+// Crisp diamond star glint (for eye catchlights & bindi during zoom!)
+function drawDiamondGlint(x, y, radius, alpha, color = '#ffffff') {
+  if (alpha <= 0.02 || radius <= 1) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.globalAlpha = alpha;
+
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, radius * 0.55);
+  g.addColorStop(0, color);
+  g.addColorStop(0.4, color);
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(0, 0, radius * 0.55, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(0.8, radius * 0.06);
+  ctx.beginPath();
+  ctx.moveTo(-radius, 0); ctx.lineTo(radius, 0);
+  ctx.moveTo(0, -radius); ctx.lineTo(0, radius);
+  ctx.stroke();
+
+  ctx.globalAlpha = alpha * 0.55;
+  const r2 = radius * 0.55;
+  ctx.beginPath();
+  ctx.moveTo(-r2, -r2); ctx.lineTo(r2, r2);
+  ctx.moveTo(-r2, r2); ctx.lineTo(r2, -r2);
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawChromeBar(barOpacity) {
@@ -549,7 +754,7 @@ function drawChromeBar(barOpacity) {
   ctx.restore();
 }
 
-function drawVSCodeIntro(t) {
+function drawVSCodeIntro(t, theme) {
   ctx.fillStyle = '#18181a';
   ctx.fillRect(0, 0, W, H);
 
@@ -560,26 +765,38 @@ function drawVSCodeIntro(t) {
   const drawW = codeCanvas.width * scale;
   const drawH = codeCanvas.height * scale;
   const maxScroll = Math.max(0, drawH - (H - topH));
-  const scrollY = easeInOutCubic(prog) * Math.min(maxScroll, drawH * 0.62);
+  const scrollY = easeInOutCubic(prog) * Math.min(maxScroll, drawH * 0.65);
 
   ctx.save();
   ctx.beginPath();
   ctx.rect(sideW, topH, W - sideW, H - topH);
   ctx.clip();
-  ctx.drawImage(codeCanvas, sideW + Math.max(0, (W - sideW - drawW) * 0.5), topH - scrollY, drawW, drawH);
+  const baseX = sideW + Math.max(0, (W - sideW - drawW) * 0.5);
+  ctx.drawImage(codeCanvas, baseX, topH - scrollY, drawW, drawH);
+
+  // Sweeping glowing compiler scanline over scrolling code!
+  const scanY = topH + ((t * 480) % (H - topH));
+  const sg = ctx.createLinearGradient(0, scanY - 50, 0, scanY + 50);
+  sg.addColorStop(0, 'rgba(255,255,255,0)');
+  sg.addColorStop(0.5, `rgba(${theme.waveCol}, 0.14)`);
+  sg.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = sg;
+  ctx.fillRect(sideW, scanY - 50, W - sideW, 100);
+
+  // Blinking terminal cursor glow near bottom line
+  if (Math.floor(t * 4) % 2 === 0) {
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(baseX + 260, topH + (H - topH) * 0.72, 9, 20);
+  }
   ctx.restore();
 
-  // VS Code top bar & left activity bar
-  ctx.fillStyle = '#1e1e20';
-  ctx.fillRect(0, 0, W, topH * 0.42);
-  ctx.fillStyle = '#252528';
-  ctx.fillRect(0, topH * 0.42, W, topH * 0.34);
-  ctx.fillStyle = '#18181a';
-  ctx.fillRect(sideW, topH * 0.42, 140, topH * 0.34);
-  ctx.fillStyle = '#007acc';
+  // VS Code top bar, tab, breadcrumb, and activity bar
+  ctx.fillStyle = '#1e1e20'; ctx.fillRect(0, 0, W, topH * 0.42);
+  ctx.fillStyle = '#252528'; ctx.fillRect(0, topH * 0.42, W, topH * 0.34);
+  ctx.fillStyle = '#18181a'; ctx.fillRect(sideW, topH * 0.42, 140, topH * 0.34);
+  ctx.fillStyle = theme.id === 'gold' ? '#f5b041' : (theme.id === 'cyan' ? '#24d2ff' : '#007acc');
   ctx.fillRect(sideW, topH * 0.42, 140, 2);
-  ctx.fillStyle = '#202023';
-  ctx.fillRect(0, topH * 0.42, sideW, H);
+  ctx.fillStyle = '#202023'; ctx.fillRect(0, topH * 0.42, sideW, H);
 
   const dots = ['#ff5f56', '#ffbd2e', '#27c93f'];
   for (let i = 0; i < 3; i++) {
@@ -600,8 +817,23 @@ function drawVSCodeIntro(t) {
   ctx.font = '11px Consolas, monospace';
   ctx.fillText('apoorvakhatri-digits > index.html > <script type="module">', sideW + 14, topH * 0.88);
 
-  if (t > T_CUT - 0.12) {
-    ctx.fillStyle = `rgba(0,0,0,${((t - (T_CUT - 0.12)) / 0.12).toFixed(3)})`;
+  // Subtle status bar execute badge
+  const runGlow = smoothstep(1.3, 2.0, t);
+  if (runGlow > 0.05) {
+    ctx.fillStyle = `rgba(${theme.waveCol}, ${(0.18 + 0.35 * runGlow).toFixed(3)})`;
+    ctx.fillRect(0, H - 24, W * runGlow, 24);
+    ctx.fillStyle = '#000';
+    ctx.font = '700 11px Consolas, monospace';
+    ctx.fillText('▶ EXECUTING DIGIT SWARM...', 14, H - 12);
+  }
+
+  // Sleek flash transition right into the digit swarm
+  if (t > T_CUT - 0.22) {
+    const u = (t - (T_CUT - 0.22)) / 0.22;
+    const flash = Math.sin(u * Math.PI);
+    ctx.fillStyle = `rgba(${theme.waveCol}, ${(flash * 0.26).toFixed(3)})`;
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = `rgba(0,0,0,${Math.pow(u, 1.8).toFixed(3)})`;
     ctx.fillRect(0, 0, W, H);
   }
 }
@@ -616,22 +848,29 @@ function render(now) {
     timeLbl.textContent = fmtTime(t);
   }
 
-  // Phase 1: VS Code scrolling intro (0.00s - 2.05s)
-  if (t < T_CUT && started) {
-    drawVSCodeIntro(t);
+  const theme = THEMES[themeIdx];
+  const tm = portrait.themeMaps[theme.id];
+
+  // Smooth interactive 3D pointer parallax
+  pointer.x += (pointer.tx - pointer.x) * 0.07;
+  pointer.y += (pointer.ty - pointer.y) * 0.07;
+  const parX = (pointer.x - 0.5) * 28;
+  const parY = (pointer.y - 0.5) * 20;
+
+  // Phase 1: Dynamic VS Code intro
+  if (started && t < T_CUT) {
+    drawVSCodeIntro(t, theme);
     hudEl.classList.remove('faded');
     return;
   }
 
-  // Pure OLED black background
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, W, H);
 
-  // Portrait geometry (if pre-start splash is showing, preview t = 6.2s full portrait!)
-  const vt = started ? t : 6.2;
+  const vt = started ? t : (6.1 + Math.sin(now * 0.0008) * 0.6);
 
   const barReserve = Math.min(62, H * 0.065);
-  const maxH = H * 0.86;
+  const maxH = H * 0.87;
   const maxW = W * 0.94;
   let baseH = maxH;
   let baseW = baseH * portrait.aspect;
@@ -640,10 +879,15 @@ function render(now) {
     baseH = baseW / portrait.aspect;
   }
 
-  const zP = smoothstep(T_ZOOM_START, DURATION, vt);
-  const zoom = 1 + 2.90 * Math.pow(zP, 1.30);
-  const cx = W * 0.5;
-  const cy = H * 0.5 + barReserve * 0.25 * (1 - zP);
+  // Smooth Ken Burns cinematic zoom + subtle floating figure-8 sway
+  const zP = started ? smoothstep(T_ZOOM_START, DURATION, vt) : 0;
+  const swayX = Math.sin(now * 0.00075) * (6 + zP * 8);
+  const swayY = Math.cos(now * 0.00058) * (4 + zP * 6);
+  const breath = 1 + 0.006 * Math.sin(vt * 1.45);
+  const zoom = (1 + 2.95 * Math.pow(zP, 1.32)) * breath;
+
+  const cx = W * 0.5 + parX * (0.4 + zP * 0.6) + swayX;
+  const cy = H * 0.5 + barReserve * 0.22 * (1 - zP) + parY * (0.4 + zP * 0.6) + swayY;
   const focusX = 0.5 + (EYE_MID_NX - 0.5) * easeInOutCubic(zP);
   const focusY = 0.5 + (EYE_MID_NY - 0.5) * easeInOutCubic(zP);
 
@@ -652,69 +896,219 @@ function render(now) {
   const left = cx - focusX * drawW;
   const top = cy - focusY * drawH;
 
-  // Soft OLED glow underlayer
+  // Ambient OLED bloom glow underlayer with gentle beat pulse
+  const pulse = 1 + 0.07 * Math.sin(vt * 3.1) * smoothstep(T_ZOOM_START - 1, T_ZOOM_START + 2, vt);
   ctx.save();
-  ctx.globalAlpha = 0.36 * (1 + 0.03 * Math.sin(vt * 1.6));
-  ctx.drawImage(portrait.bloomC, left, top, drawW, drawH);
+  ctx.globalAlpha = 0.42 * pulse;
+  ctx.drawImage(tm.bloom, left, top, drawW, drawH);
   ctx.restore();
 
-  if (vt >= T_SETTLE + 0.12) {
-    ctx.drawImage(portrait.master, left, top, drawW, drawH);
+  // Phase 2 & 3: Swarm convergence OR Living Full Portrait / Zoom
+  if (vt >= T_SETTLE + 0.14) {
+    ctx.drawImage(tm.master, left, top, drawW, drawH);
+
+    // Living specular shimmer wave gently sweeping across portrait
+    const waveCycle = (vt * 0.22) % 1;
+    const waveX = left + (-0.25 + waveCycle * 1.5) * drawW;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const wg = ctx.createLinearGradient(waveX - drawW * 0.14, 0, waveX + drawW * 0.14, 0);
+    wg.addColorStop(0, 'rgba(255,255,255,0)');
+    wg.addColorStop(0.5, `rgba(${theme.waveCol}, 0.085)`);
+    wg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = wg;
+    ctx.fillRect(Math.max(0, left), Math.max(0, top), Math.min(W, drawW), Math.min(H, drawH));
+    ctx.restore();
+
+    // Living morphing phosphor digits twinkling quietly across portrait
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const mFont = Math.max(7, (drawW / portrait.cols) * 1.05);
+    ctx.font = `700 ${mFont.toFixed(1)}px Consolas, monospace`;
+    const mc = portrait.morphCells;
+    for (let i = 0; i < mc.length; i++) {
+      const m = mc[i];
+      const tw = Math.pow(0.5 + 0.5 * Math.sin(vt * m.speed + m.phase), 4);
+      if (tw < 0.35) continue;
+      const x = left + m.nx * drawW;
+      const y = top + m.ny * drawH;
+      if (x < -12 || x > W + 12 || y < -12 || y > H + 12) continue;
+      const ch = String((Math.floor(vt * 4.5 + m.seed)) % 10);
+      ctx.fillStyle = `rgba(255,255,255,${(tw * m.v * 0.58).toFixed(3)})`;
+      ctx.fillText(ch, x, y);
+    }
   } else {
-    // Right-to-left feathered reveal clipped straight onto master mosaic
-    const settleP = (vt - (T_CUT + 0.85)) / (T_SETTLE - T_CUT - 0.85);
-    const revealEdge = left + (1.10 - settleP * 1.25) * drawW;
+    // Feathered right-to-left reveal clip onto supersampled master
+    const settleP = (vt - (T_CUT + 0.88)) / (T_SETTLE - T_CUT - 0.88);
+    const revealEdge = left + (1.12 - settleP * 1.28) * drawW;
     ctx.save();
     ctx.beginPath();
     ctx.rect(revealEdge, 0, Math.max(0, W - revealEdge), H);
     ctx.clip();
-    ctx.drawImage(portrait.master, left, top, drawW, drawH);
+    ctx.drawImage(tm.master, left, top, drawW, drawH);
     ctx.restore();
 
-    // Silky 60fps swirling digit sprite blizzard
-    const sz = Math.max(6, (baseW / portrait.cols) * 2.15);
+    // Electric glowing scanfront sweeping right-to-left as digits lock home!
+    if (revealEdge > 0 && revealEdge < W) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const sg = ctx.createLinearGradient(revealEdge - 48, 0, revealEdge + 26, 0);
+      sg.addColorStop(0, 'rgba(255,255,255,0)');
+      sg.addColorStop(0.65, `rgba(${theme.waveCol}, 0.24)`);
+      sg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = sg;
+      ctx.fillRect(revealEdge - 48, top, 74, drawH);
+      ctx.restore();
+    }
+
+    // Core 60fps swirling digit vortex sprites with motion trails
+    const sz = Math.max(6.5, (baseW / portrait.cols) * 2.25);
     const half = sz * 0.5;
     const sw = portrait.swarm;
     for (let i = 0; i < sw.length; i++) {
       const d = sw[i];
-      if (vt < d.start || vt >= d.arrive + 0.06) continue;
+      if (vt < d.start || vt >= d.arrive + 0.08) continue;
       const u = Math.max(0, Math.min(1, (vt - d.start) / (d.arrive - d.start)));
       const e = easeOutQuart(u);
       const swirl = (1 - e) * d.amp * Math.sin(u * d.freq * Math.PI + d.phase);
-      const x = left + (d.sx + (d.nx - d.sx) * e) * drawW;
-      const y = top + (d.sy + (d.ny - d.sy) * e + swirl) * drawH;
-      if (x < -16 || x > W + 16 || y < -16 || y > H + 16) continue;
-      ctx.globalAlpha = d.v * (0.45 + 0.65 * Math.min(1, u * 3.5));
-      ctx.drawImage(swarmSprites[d.d], x - half, y - half, sz, sz);
+      const px = d.sx + (d.nx - d.sx) * e;
+      const py = d.sy + (d.ny - d.sy) * e + swirl + (1 - e) * d.spiral * Math.cos(u * 4.5 + d.phase);
+      const x = left + px * drawW;
+      const y = top + py * drawH;
+      if (x < -18 || x > W + 18 || y < -18 || y > H + 18) continue;
+
+      const a = d.v * (0.45 + 0.70 * Math.min(1, u * 3.5));
+      // Motion streak echo for fast-flying particles
+      if (e < 0.72) {
+        ctx.globalAlpha = a * 0.28;
+        ctx.drawImage(tm.sprites[d.d], x - half - (1 - e) * 18, y - half, sz, sz);
+      }
+      ctx.globalAlpha = a;
+      ctx.drawImage(tm.sprites[d.d], x - half, y - half, sz, sz);
+    }
+
+    // Foreground sweeping bokeh digits for cinematic 3D depth!
+    for (let i = 0; i < portrait.bokeh.length; i++) {
+      const b = portrait.bokeh[i];
+      const bx = ((b.x0 + (vt - T_CUT) * b.speed) % 1.8) - 0.2;
+      const by = b.y0 + Math.sin(vt * 2.2 + b.phase) * b.amp;
+      ctx.globalAlpha = b.alpha * (1 - smoothstep(T_SETTLE - 0.8, T_SETTLE + 0.3, vt));
+      ctx.drawImage(tm.sprites[b.d], bx * W, by * H, b.size, b.size);
     }
     ctx.globalAlpha = 1;
   }
 
-  // Minimal subtle outer-margin glints
-  const sparkFade = smoothstep(T_CUT + 1.8, T_SETTLE + 0.8, vt);
-  if (sparkFade > 0.02) {
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    for (const s of portrait.sparks) {
-      const sx = (s.nx + Math.sin(vt * 0.42 + s.phase) * 0.012 + vt * s.vx + 1) % 1;
-      const sy = (s.ny + vt * s.vy + 1) % 1;
-      const x = left + sx * drawW;
-      const y = top + sy * drawH;
-      const tw = Math.pow(0.5 + 0.5 * Math.sin(vt * 2.1 + s.phase), 2.6);
-      const a = sparkFade * tw * 0.50;
-      if (a < 0.08) continue;
-      ctx.font = `700 ${((9 + zoom * 2.2) * s.size).toFixed(0)}px Consolas, monospace`;
-      ctx.fillStyle = `rgba(255,255,255,${a.toFixed(3)})`;
-      ctx.fillText(s.ch, x, y);
+  // Warm flickering candlelight aura on the 5 real diya flames on her thali!
+  const diyaVis = smoothstep(T_CUT + 1.4, T_SETTLE, vt) * (1 - smoothstep(T_ZOOM_START + 2.5, T_ZOOM_START + 7.5, vt));
+  if (diyaVis > 0.02) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const dy of DIYAS) {
+      const flick = 0.82 + 0.18 * Math.sin(now * 0.011 + dy.p) + 0.09 * Math.sin(now * 0.027 + dy.p * 2.3);
+      const gx = left + dy.x * drawW;
+      const gy = top + dy.y * drawH;
+      const gr = dy.r * drawW * flick;
+      const rg = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
+      rg.addColorStop(0, `rgba(${theme.emberCol}, ${(0.28 * theme.diyaGlow * diyaVis * flick).toFixed(3)})`);
+      rg.addColorStop(0.45, `rgba(${theme.emberCol}, ${(0.10 * theme.diyaGlow * diyaVis * flick).toFixed(3)})`);
+      rg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath();
+      ctx.arc(gx, gy, gr, 0, Math.PI * 2);
+      ctx.fill();
     }
+    ctx.restore();
   }
 
-  // Sleek dark browser chrome fading cleanly away during deep eye zoom
-  const chromeOp = started ? (1 - smoothstep(T_ZOOM_START + 1.5, T_ZOOM_START + 6.5, vt)) : 0;
+  // Drifting glowing embers & micro-digits rising smoothly into the dark void
+  const emberVis = smoothstep(T_CUT + 1.6, T_SETTLE + 0.4, vt);
+  if (emberVis > 0.02) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < portrait.embers.length; i++) {
+      const em = portrait.embers[i];
+      const life = ((vt * em.speed * 1.45) + em.lifeOffset) % 1;
+      const fade = Math.sin(life * Math.PI) * emberVis;
+      if (fade < 0.05) continue;
+      const ex = em.originX + em.drift * life + Math.sin(vt * 1.6 + em.phase) * em.sway;
+      const ey = em.originY - life * em.rise;
+      const sx = left + ex * drawW;
+      const sy = top + ey * drawH;
+      if (sx < -24 || sx > W + 24 || sy < -24 || sy > H + 24) continue;
+
+      if (em.isDigit) {
+        ctx.font = `700 ${(em.size * (0.85 + zoom * 0.14)).toFixed(1)}px Consolas, monospace`;
+        ctx.fillStyle = `rgba(${theme.emberCol}, ${(fade * 0.42).toFixed(3)})`;
+        ctx.fillText(String(em.d), sx, sy);
+      } else {
+        ctx.fillStyle = `rgba(${theme.emberCol}, ${(fade * 0.62).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, em.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  // Subtle diamond catchlight glints on her eyes & bindi as the camera zooms in!
+  const glintZone = smoothstep(T_ZOOM_START + 2.0, T_ZOOM_START + 7.5, vt);
+  if (glintZone > 0.02) {
+    const gL = Math.pow(0.5 + 0.5 * Math.sin(vt * 1.9 + 0.3), 4);
+    const gR = Math.pow(0.5 + 0.5 * Math.sin(vt * 1.9 + 1.5), 4);
+    const gB = Math.pow(0.5 + 0.5 * Math.sin(vt * 1.5 + 2.8), 3.5);
+    drawDiamondGlint(left + EYE_LEFT_N.x * drawW,  top + EYE_LEFT_N.y * drawH,  (12 + zoom * 4.5), glintZone * gL * 0.55, theme.tint);
+    drawDiamondGlint(left + EYE_RIGHT_N.x * drawW, top + EYE_RIGHT_N.y * drawH, (12 + zoom * 4.5), glintZone * gR * 0.55, theme.tint);
+    drawDiamondGlint(left + BINDI_N.x * drawW,     top + BINDI_N.y * drawH,     (9 + zoom * 3.2),  glintZone * gB * 0.45, theme.id === 'silver' ? '#ffffff' : theme.glow);
+  }
+
+  // Interactive shockwave ripples when clicking/tapping anywhere!
+  for (let i = ripples.length - 1; i >= 0; i--) {
+    const rp = ripples[i];
+    const age = (now - rp.born) / 950;
+    if (age >= 1) { ripples.splice(i, 1); continue; }
+    const rad = rp.maxR * easeOutQuart(age);
+    const a = (1 - age) * 0.55;
+    ctx.save();
+    ctx.strokeStyle = `rgba(${theme.waveCol}, ${a.toFixed(3)})`;
+    ctx.lineWidth = 1.6 * (1 - age * 0.5);
+    ctx.beginPath();
+    ctx.arc(rp.x, rp.y, rad, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Orbiting digits riding the shockwave ring
+    ctx.font = '700 12px Consolas, monospace';
+    ctx.fillStyle = `rgba(${theme.waveCol}, ${(a * 1.2).toFixed(3)})`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let k = 0; k < 12; k++) {
+      const ang = (k / 12) * Math.PI * 2 + age * 1.8;
+      ctx.fillText(String((k * 3 + Math.floor(age * 10)) % 10), rp.x + Math.cos(ang) * rad, rp.y + Math.sin(ang) * rad);
+    }
+    ctx.restore();
+  }
+
+  // Soft cinematic edge vignette during deep zoom
+  const vigA = 0.28 + 0.22 * zP;
+  const vg = ctx.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.28, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+  vg.addColorStop(0, 'rgba(0,0,0,0)');
+  vg.addColorStop(1, `rgba(0,0,0,${vigA.toFixed(3)})`);
+  ctx.fillStyle = vg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Sleek dark browser chrome fading cleanly away during zoom
+  const chromeOp = started ? (1 - smoothstep(T_ZOOM_START + 1.2, T_ZOOM_START + 5.8, vt)) : 0;
   drawChromeBar(chromeOp);
 
-  if (started && vt < T_CUT + 0.14) {
-    ctx.fillStyle = `rgba(0,0,0,${(1 - smoothstep(T_CUT, T_CUT + 0.14, vt)).toFixed(3)})`;
+  // Poetic subtle fade at very end before loop restarts
+  if (started && vt > DURATION - 0.85) {
+    const eo = smoothstep(DURATION - 0.85, DURATION, vt);
+    ctx.fillStyle = `rgba(0,0,0,${(eo * 0.75).toFixed(3)})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+  if (started && vt < T_CUT + 0.16) {
+    ctx.fillStyle = `rgba(0,0,0,${(1 - smoothstep(T_CUT, T_CUT + 0.16, vt)).toFixed(3)})`;
     ctx.fillRect(0, 0, W, H);
   }
 
@@ -722,26 +1116,11 @@ function render(now) {
   else hudEl.classList.remove('faded');
 }
 
-function startExperience(fromZero = true) {
-  started = true;
-  playing = true;
-  startOverlay.classList.add('hidden');
-  playBtn.textContent = 'Pause';
-  if (fromZero) {
-    currentTime = 0;
-    try { bgm.currentTime = 0; } catch {}
-  }
-  lastPerf = performance.now();
-  if (!muted) {
-    bgm.play().catch(() => {});
-  }
-}
-
-startOverlay.addEventListener('click', () => startExperience(true));
+startOverlay.addEventListener('click', restartPlayback);
 
 playBtn.addEventListener('click', () => {
   if (!started || currentTime >= DURATION - 0.05) {
-    startExperience(true);
+    restartPlayback();
     return;
   }
   if (playing) {
@@ -759,7 +1138,18 @@ playBtn.addEventListener('click', () => {
   }
 });
 
-replayBtn.addEventListener('click', () => startExperience(true));
+replayBtn.addEventListener('click', restartPlayback);
+
+themeBtn.addEventListener('click', () => {
+  themeIdx = (themeIdx + 1) % THEMES.length;
+  themeBtn.textContent = `Theme: ${THEMES[themeIdx].label}`;
+});
+
+loopBtn.addEventListener('click', () => {
+  loopOn = !loopOn;
+  loopBtn.classList.toggle('active', loopOn);
+  loopBtn.textContent = loopOn ? 'Loop' : 'Once';
+});
 
 muteBtn.addEventListener('click', () => {
   muted = !muted;
@@ -789,12 +1179,12 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Space') { e.preventDefault(); playBtn.click(); }
   if (e.code === 'KeyR') replayBtn.click();
   if (e.code === 'KeyM') muteBtn.click();
+  if (e.code === 'KeyT') themeBtn.click();
 });
 
 const img = new Image();
 if (location.protocol !== 'file:') img.crossOrigin = 'anonymous';
 img.onload = () => {
-  swarmSprites = buildSwarmSprites();
   codeCanvas = buildCodeIntro();
   portrait = buildPortraitData(img);
   loadingEl.classList.add('done');

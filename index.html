@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Smile — Digits</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #000;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #e6e6e6;
+      user-select: none;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      background: #000;
+    }
+    .hud {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(14, 14, 16, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(10px);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      z-index: 10;
+      transition: opacity 0.4s ease;
+    }
+    .hud.faded { opacity: 0.25; }
+    .hud.faded:hover { opacity: 1; }
+    .btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      padding: 5px 12px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: background 0.2s;
+    }
+    .btn:hover { background: rgba(255, 255, 255, 0.22); }
+    .title {
+      opacity: 0.78;
+      white-space: nowrap;
+      padding: 0 4px;
+    }
+    .loading {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+      color: rgba(255,255,255,0.65);
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 14px;
+      letter-spacing: 0.14em;
+      z-index: 20;
+      transition: opacity 0.6s ease;
+    }
+    .loading.done { opacity: 0; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <div class="loading" id="loading">GENERATING DIGITS...</div>
+  <canvas id="c"></canvas>
+  <div class="hud" id="hud">
+    <span class="title">Smile — Digits</span>
+    <button class="btn" id="replayBtn">Replay</button>
+    <button class="btn" id="pauseBtn">Pause</button>
+    <button class="btn" id="audioBtn">Sound On</button>
+  </div>
+  <audio id="bgm" src="audio.m4a" preload="auto" loop></audio>
+
+<script type="module">
+const PHOTO = 'akhatri.jpg';
+const DURATION = 20.2;
+const SWARM_START = 0.0;
+const SWARM_SETTLE = 2.85;
+const ZOOM_START = 5.95;
+
+// Exact portrait crop & target eye midpoint (in cropped normalized coordinates)
+const CROP_TOP = 26;
+const EYE_MID_NX = 0.502;   // midpoint between both eyes
+const EYE_MID_NY = 0.246;
+
+const COLS = 190;
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d', { alpha: false });
+const loadingEl = document.getElementById('loading');
+const hudEl = document.getElementById('hud');
+const bgm = document.getElementById('bgm');
+
+let DPR = Math.min(window.devicePixelRatio || 1, 2);
+let W = 0, H = 0;
+
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width = Math.round(W * DPR);
+  canvas.height = Math.round(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+// Deterministic PRNG
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function() {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rnd = mulberry32(20270101);
+
+function smoothstep(a, b, x) {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
+
+function easeInOutCubic(x) {
+  const t = Math.max(0, Math.min(1, x));
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+function easeOutQuart(x) {
+  const t = Math.max(0, Math.min(1, x));
+  return 1 - Math.pow(1 - t, 4);
+}
+
+// Enhance candlelit portrait luminance into clean high-contrast monochrome
+function buildPortraitData(img) {
+  const srcW = img.naturalWidth;
+  const srcH = img.naturalHeight - CROP_TOP;
+  const aspect = srcW / srcH;
+  const cols = COLS;
+  const rows = Math.round(cols / aspect);
+
+  const off = document.createElement('canvas');
+  off.width = cols;
+  off.height = rows;
+  const octx = off.getContext('2d', { willReadFrequently: true });
+  octx.drawImage(img, 0, CROP_TOP, srcW, srcH, 0, 0, cols, rows);
+  const raw = octx.getImageData(0, 0, cols, rows).data;
+
+  // Luminance weighted toward warm skin tones + gentle shadow lift
+  const lum = new Float32Array(cols * rows);
+  for (let y = 0; y < rows; y++) {
+    const ny = y / rows;
+    for (let x = 0; x < cols; x++) {
+      const nx = x / cols;
+      const i = (y * cols + x) * 4;
+      const r = raw[i] / 255, g = raw[i + 1] / 255, b = raw[i + 2] / 255;
+      let v = 0.48 * r + 0.42 * g + 0.10 * b;
+
+      // Subtle fill-light on viewer-left side of face to balance candlelight
+      const dfx = (nx - 0.44) / 0.14;
+      const dfy = (ny - 0.27) / 0.14;
+      const fill = Math.exp(-(dfx * dfx + dfy * dfy));
+      v = Math.min(1, v * (1 + 0.65 * fill));
+
+      // Gamma lift + clean black floor
+      v = Math.pow(Math.max(0, v), 0.56);
+      v = Math.max(0, (v - 0.19) / 0.81);
+
+      // Velvet-black radial vignette keeping face, curls, blouse & diyas bright
+      const fdx = (nx - 0.52) / 0.34;
+      const fdy = (ny - 0.28) / 0.30;
+      const tdx = (nx - 0.57) / 0.40;
+      const tdy = (ny - 0.80) / 0.18;
+      const sdx = (nx - 0.52) / 0.44;
+      const sdy = (ny - 0.58) / 0.28;
+      const mask = Math.min(1,
+        Math.exp(-(fdx * fdx + fdy * fdy) * 0.72) * 1.15 +
+        Math.exp(-(tdx * tdx + tdy * tdy) * 0.88) * 0.85 +
+        Math.exp(-(sdx * sdx + sdy * sdy) * 0.90) * 0.65
+      );
+      lum[y * cols + x] = v * mask;
+    }
+  }
+
+  // Normalize peak brightness
+  const sorted = Array.from(lum).sort((a, b) => a - b);
+  const p99 = sorted[Math.floor(sorted.length * 0.992)] || 1;
+  const digits = [];
+  const palette = '1742356908';
+
+  for (let y = 0; y < rows; y++) {
+    const ny = y / rows;
+    for (let x = 0; x < cols; x++) {
+      const nx = x / cols;
+      const v = Math.min(1, lum[y * cols + x] / Math.max(p99, 0.35));
+      if (v < 0.045) continue;
+
+      const idx = Math.min(9, Math.max(0, Math.floor(v * 8.5 + (rnd() - 0.5) * 3.2)));
+      // Right-to-left feathered wave arrival time
+      const wave = (1 - nx) * 0.68 + (rnd() - 0.5) * 0.24 + Math.sin(ny * 7.0) * 0.05;
+      const arrive = 0.75 + Math.max(0, Math.min(1, wave)) * (SWARM_SETTLE - 0.75);
+      const travel = 0.95 + rnd() * 0.65;
+
+      digits.push({
+        nx, ny, v,
+        ch: palette[idx],
+        arrive,
+        start: Math.max(0, arrive - travel),
+        sx: -0.25 - rnd() * 0.85,
+        sy: ny + (rnd() - 0.5) * 0.55,
+        amp: 0.03 + rnd() * 0.09,
+        freq: 3 + rnd() * 5,
+        phase: rnd() * Math.PI * 2,
+        twinkle: rnd() * Math.PI * 2
+      });
+    }
+  }
+
+  // Floating ambient micro-sparks (like the glowing digit near the eye/nose bridge)
+  const sparks = [];
+  for (let i = 0; i < 42; i++) {
+    sparks.push({
+      nx: 0.2 + rnd() * 0.6,
+      ny: 0.1 + rnd() * 0.82,
+      ch: String(Math.floor(rnd() * 10)),
+      vx: (rnd() - 0.5) * 0.008,
+      vy: -0.006 - rnd() * 0.012,
+      phase: rnd() * Math.PI * 2,
+      size: 0.7 + rnd() * 0.65
+    });
+  }
+
+  // Pre-render supersampled master digit mosaic canvas for crisp zooming
+  const cellPx = 18;
+  const master = document.createElement('canvas');
+  master.width = cols * cellPx;
+  master.height = rows * cellPx;
+  const mctx = master.getContext('2d');
+  mctx.fillStyle = '#000';
+  mctx.fillRect(0, 0, master.width, master.height);
+  mctx.textAlign = 'center';
+  mctx.textBaseline = 'middle';
+
+  for (const d of digits) {
+    const px = (d.nx * cols + 0.5) * cellPx;
+    const py = (d.ny * rows + 0.5) * cellPx;
+    const fontSize = cellPx * (0.62 + 0.52 * Math.pow(d.v, 0.7));
+    const bright = Math.round(255 * Math.pow(d.v, 0.88));
+    mctx.font = `700 ${fontSize.toFixed(1)}px Consolas, "Courier New", monospace`;
+    mctx.fillStyle = `rgb(${bright},${bright},${bright})`;
+    mctx.fillText(d.ch, px, py);
+  }
+
+  return { cols, rows, aspect, digits, sparks, master };
+}
+
+let portrait = null;
+let startTime = performance.now();
+let paused = false;
+let pauseElapsed = 0;
+let audioOn = false;
+
+function getElapsed() {
+  if (paused) return pauseElapsed;
+  return (performance.now() - startTime) / 1000;
+}
+
+function drawFrame() {
+  requestAnimationFrame(drawFrame);
+  if (!portrait) return;
+
+  const tRaw = getElapsed();
+  const t = Math.min(tRaw, DURATION);
+
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, W, H);
+
+  // Fit portrait cleanly in viewport
+  const maxH = H * 0.88;
+  const maxW = W * 0.92;
+  let baseH = maxH;
+  let baseW = baseH * portrait.aspect;
+  if (baseW > maxW) {
+    baseW = maxW;
+    baseH = baseW / portrait.aspect;
+  }
+
+  // Smooth zoom into her eyes (matching the reference video's slow cinematic zoom)
+  const zP = smoothstep(ZOOM_START, DURATION, t);
+  const zoom = 1 + 2.90 * Math.pow(zP, 1.30);
+
+  const cx = W * 0.5;
+  const cy = H * 0.5;
+  const focusX = 0.5 + (EYE_MID_NX - 0.5) * easeInOutCubic(zP);
+  const focusY = 0.5 + (EYE_MID_NY - 0.5) * easeInOutCubic(zP);
+
+  const drawW = baseW * zoom;
+  const drawH = baseH * zoom;
+  const left = cx - focusX * drawW;
+  const top = cy - focusY * drawH;
+
+  if (t >= SWARM_SETTLE + 0.15) {
+    // Full crisp supersampled digit mosaic + subtle glow
+    ctx.drawImage(portrait.master, left, top, drawW, drawH);
+
+    // Subtle shimmer overlay
+    const breath = 0.04 * Math.sin(t * 1.4);
+    if (breath > 0) {
+      ctx.globalAlpha = breath;
+      ctx.drawImage(portrait.master, left, top, drawW, drawH);
+      ctx.globalAlpha = 1;
+    }
+  } else {
+    // Swirling digit swarm converging right-to-left into exact mosaic
+    const settleFrac = smoothstep(SWARM_SETTLE - 0.65, SWARM_SETTLE + 0.15, t);
+    if (settleFrac > 0.01) {
+      ctx.globalAlpha = settleFrac;
+      ctx.drawImage(portrait.master, left, top, drawW, drawH);
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const fontBase = Math.max(5.5, (baseW / portrait.cols) * 1.08);
+    ctx.font = `700 ${fontBase.toFixed(1)}px Consolas, "Courier New", monospace`;
+
+    const stride = (W * H < 600000) ? 2 : 1;
+    for (let i = 0; i < portrait.digits.length; i += stride) {
+      const d = portrait.digits[i];
+      if (t < d.start) continue;
+      if (t >= d.arrive && settleFrac > 0.85) continue;
+
+      const u = Math.max(0, Math.min(1, (t - d.start) / (d.arrive - d.start)));
+      const e = easeOutQuart(u);
+      const swirl = (1 - e) * d.amp * Math.sin(u * d.freq * Math.PI + d.phase);
+      const px = d.sx + (d.nx - d.sx) * e;
+      const py = d.sy + (d.ny - d.sy) * e + swirl;
+
+      const x = left + px * drawW;
+      const y = top + py * drawH;
+      if (x < -12 || x > W + 12 || y < -12 || y > H + 12) continue;
+
+      const alpha = Math.min(1, d.v * (0.45 + 0.75 * smoothstep(0, 0.25, u)));
+      const c = Math.round(255 * Math.min(1, alpha * 1.15));
+      ctx.fillStyle = `rgb(${c},${c},${c})`;
+      ctx.fillText(d.ch, x, y);
+    }
+  }
+
+  // Delicate floating digit sparks (subtle OLED depth)
+  const sparkFade = smoothstep(SWARM_SETTLE * 0.6, SWARM_SETTLE + 1.0, t);
+  if (sparkFade > 0.01) {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const s of portrait.sparks) {
+      const sx = (s.nx + Math.sin(t * 0.4 + s.phase) * 0.015 + t * s.vx + 1) % 1;
+      const sy = (s.ny + t * s.vy + 1) % 1;
+      const x = left + sx * drawW;
+      const y = top + sy * drawH;
+      if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue;
+      const twinkle = Math.pow(0.5 + 0.5 * Math.sin(t * 2.3 + s.phase), 3);
+      const a = sparkFade * twinkle * 0.78;
+      if (a < 0.08) continue;
+      ctx.font = `700 ${(10 + zoom * 2.2) * s.size}px Consolas, monospace`;
+      ctx.fillStyle = `rgba(255,255,255,${a.toFixed(3)})`;
+      ctx.fillText(s.ch, x, y);
+    }
+  }
+
+  // Fade HUD cleanly during zoom
+  if (t > 4.0) hudEl.classList.add('faded');
+  else hudEl.classList.remove('faded');
+}
+
+function replay() {
+  paused = false;
+  pauseElapsed = 0;
+  startTime = performance.now();
+  document.getElementById('pauseBtn').textContent = 'Pause';
+  if (audioOn) {
+    bgm.currentTime = 0;
+    bgm.play().catch(() => {});
+  }
+}
+
+document.getElementById('replayBtn').addEventListener('click', replay);
+document.getElementById('pauseBtn').addEventListener('click', (e) => {
+  if (!paused) {
+    pauseElapsed = getElapsed();
+    paused = true;
+    bgm.pause();
+    e.target.textContent = 'Resume';
+  } else {
+    startTime = performance.now() - pauseElapsed * 1000;
+    paused = false;
+    if (audioOn) bgm.play().catch(() => {});
+    e.target.textContent = 'Pause';
+  }
+});
+document.getElementById('audioBtn').addEventListener('click', (e) => {
+  audioOn = !audioOn;
+  e.target.textContent = audioOn ? 'Sound Off' : 'Sound On';
+  if (audioOn) {
+    bgm.currentTime = Math.min(getElapsed(), DURATION);
+    bgm.play().catch(() => {});
+  } else {
+    bgm.pause();
+  }
+});
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyR') replay();
+  if (e.code === 'Space') document.getElementById('pauseBtn').click();
+});
+
+const img = new Image();
+img.onload = () => {
+  portrait = buildPortraitData(img);
+  loadingEl.classList.add('done');
+  startTime = performance.now();
+  drawFrame();
+};
+img.onerror = () => {
+  loadingEl.textContent = 'MISSING akhatri.jpg';
+};
+img.src = PHOTO;
+</script>
+</body>
+</html>

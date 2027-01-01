@@ -1,0 +1,4 @@
+*.mp4
+_preview/
+_ffmpeg.log
+__pycache__/

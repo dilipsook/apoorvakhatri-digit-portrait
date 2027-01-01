@@ -223,7 +223,7 @@
     <button class="btn" id="themeBtn" title="Switch color mood">Theme: Silver</button>
     <button class="btn" id="muteBtn">Mute</button>
     <button class="btn btn-loop" id="loopBtn">Once</button>
-    <a class="btn btn-dl" href="https://github.com/dilipsook/apoorvakhatri-digit-portrait/releases/download/v1.0.0/apoorvakhatri-digit-portrait-fullhd.mp4" target="_blank" rel="noopener">HD MP4</a>
+    <a class="btn btn-dl" href="https://github.com/dilipsook/apoorvakhatri-digit-portrait/releases/latest/download/apoorvakhatri-digit-portrait-4k.mp4" target="_blank" rel="noopener">4K MP4</a>
   </div>
 
   <audio id="bgm" src="audio.m4a" preload="auto" playsinline></audio>
@@ -260,9 +260,10 @@ const THEMES = [
 ];
 let themeIdx = 0;
 
-// High-density supersampled grid (safe inside iOS Safari canvas limits!)
-const COLS = 216;
-const CELL_PX = 12;
+// Adaptive 4K supersampled grid (3920x4928 on desktop, safe 2592x3252 on mobile/iOS)
+const IS_MOBILE = /iPad|iPhone|iPod|Android/i.test(navigator.userAgent) || Math.min(window.screen.width, window.screen.height) < 600;
+const COLS = IS_MOBILE ? 216 : 276;
+const CELL_PX = IS_MOBILE ? 12 : 14;
 
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d', { alpha: false });
@@ -280,12 +281,14 @@ const bgm = document.getElementById('bgm');
 
 let DPR = 1, W = 0, H = 0;
 function resize() {
-  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  DPR = Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 2 : 3);
   W = window.innerWidth;
   H = window.innerHeight;
   canvas.width = Math.round(W * DPR);
   canvas.height = Math.round(H * DPR);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
 }
 window.addEventListener('resize', resize);
 resize();
@@ -466,23 +469,29 @@ function buildPortraitData(img) {
     }
   }
 
-  // Unsharp mask for razor eyelashes, bindi, curls & embroidery
+  // Studio multi-pass local sharpening for Leica-grade eyelashes, bindi, curls & embroidery
   const norm = new Float32Array(cols * rows);
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
-      let sum = 0, cnt = 0;
-      for (let dy = -2; dy <= 2; dy++) {
+      let sum1 = 0, cnt1 = 0;
+      let sum2 = 0, cnt2 = 0;
+      for (let dy = -3; dy <= 3; dy++) {
         const yy = y + dy;
         if (yy < 0 || yy >= rows) continue;
-        for (let dx = -2; dx <= 2; dx++) {
+        for (let dx = -3; dx <= 3; dx++) {
           const xx = x + dx;
           if (xx < 0 || xx >= cols) continue;
-          sum += lum[yy * cols + xx];
-          cnt++;
+          const val = lum[yy * cols + xx];
+          sum2 += val; cnt2++;
+          if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1) { sum1 += val; cnt1++; }
         }
       }
       const c = lum[y * cols + x];
-      norm[y * cols + x] = Math.max(0, Math.min(1, c + 0.78 * (c - sum / cnt)));
+      // Fine detail pop + medium micro-contrast pop
+      let s = c + 0.72 * (c - sum1 / cnt1) + 0.34 * (c - sum2 / cnt2);
+      // Cinema S-curve for deep obsidian blacks & luminous silver highlights
+      s = Math.max(0, Math.min(1, s));
+      norm[y * cols + x] = s * s * (3 - 2 * s) * 0.42 + s * 0.58;
     }
   }
 
@@ -620,21 +629,45 @@ function buildPortraitData(img) {
       tx.globalCompositeOperation = 'source-over';
     }
 
+    // Tight, wide 2-stage optical cinema bloom canvases
     const bc = document.createElement('canvas');
-    bc.width = 240;
-    bc.height = Math.round(240 / aspect);
+    bc.width = 320;
+    bc.height = Math.round(320 / aspect);
     const bx = bc.getContext('2d');
-    bx.filter = 'blur(5px)';
+    bx.filter = 'blur(4px)';
     bx.drawImage(tc, 0, 0, bc.width, bc.height);
+
+    const bcWide = document.createElement('canvas');
+    bcWide.width = 128;
+    bcWide.height = Math.round(128 / aspect);
+    const bwx = bcWide.getContext('2d');
+    bwx.filter = 'blur(7px)';
+    bwx.drawImage(tc, 0, 0, bcWide.width, bcWide.height);
 
     themeMaps[th.id] = {
       master: tc,
       bloom: bc,
+      bloomWide: bcWide,
       sprites: buildSpritesForColor(th.tint),
     };
   }
 
-  return { cols, rows, aspect, themeMaps, swarm, bokeh, embers, morphCells };
+  // Ultra-fine monochrome cinema film grain tile (eliminates banding on OLED blacks)
+  const grainC = document.createElement('canvas');
+  grainC.width = 256;
+  grainC.height = 256;
+  const gctx = grainC.getContext('2d');
+  const gid = gctx.createImageData(256, 256);
+  for (let i = 0; i < 256 * 256 * 4; i += 4) {
+    const g = 112 + Math.floor((rnd() - 0.5) * 44);
+    gid.data[i] = g;
+    gid.data[i + 1] = g;
+    gid.data[i + 2] = g;
+    gid.data[i + 3] = 16;
+  }
+  gctx.putImageData(gid, 0, 0);
+
+  return { cols, rows, aspect, themeMaps, grainPattern: ctx.createPattern(grainC, 'repeat'), swarm, bokeh, embers, morphCells };
 }
 
 let portrait = null;
@@ -896,10 +929,14 @@ function render(now) {
   const left = cx - focusX * drawW;
   const top = cy - focusY * drawH;
 
-  // Ambient OLED bloom glow underlayer with gentle beat pulse
+  // 2-stage optical OLED cinema bloom (tight crisp core glow + silky wide halo)
   const pulse = 1 + 0.07 * Math.sin(vt * 3.1) * smoothstep(T_ZOOM_START - 1, T_ZOOM_START + 2, vt);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   ctx.save();
-  ctx.globalAlpha = 0.42 * pulse;
+  ctx.globalAlpha = 0.28 * pulse;
+  ctx.drawImage(tm.bloomWide, left, top, drawW, drawH);
+  ctx.globalAlpha = 0.30 * pulse;
   ctx.drawImage(tm.bloom, left, top, drawW, drawH);
   ctx.restore();
 
@@ -1096,6 +1133,19 @@ function render(now) {
   vg.addColorStop(1, `rgba(0,0,0,${vigA.toFixed(3)})`);
   ctx.fillStyle = vg;
   ctx.fillRect(0, 0, W, H);
+
+  // Subtle 4K cinema film grain overlay (single fast GPU pattern fill — zero banding!)
+  if (portrait.grainPattern) {
+    const gox = Math.floor((now * 0.13) % 256);
+    const goy = Math.floor((now * 0.19) % 256);
+    ctx.save();
+    ctx.globalCompositeOperation = 'overlay';
+    ctx.globalAlpha = 0.35;
+    ctx.translate(-gox, -goy);
+    ctx.fillStyle = portrait.grainPattern;
+    ctx.fillRect(0, 0, W + 256, H + 256);
+    ctx.restore();
+  }
 
   // Sleek dark browser chrome fading cleanly away during zoom
   const chromeOp = started ? (1 - smoothstep(T_ZOOM_START + 1.2, T_ZOOM_START + 5.8, vt)) : 0;
